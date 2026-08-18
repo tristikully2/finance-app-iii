@@ -432,59 +432,6 @@ export default function TransactionsTable({
                 </div>
               </div>
 
-              <aside className="mt-4 space-y-4 xl:mt-0">
-                <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-                  <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Income</div>
-                  <div className="flex items-center justify-center">
-                    <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.income.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
-                      <div className="absolute inset-[18px] rounded-full bg-white" />
-                      <div className="absolute inset-0 flex items-center justify-center text-center px-3">
-                        <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthIncome, summaryCurrency)}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    {categoryBreakdowns.income.length ? categoryBreakdowns.income.map((entry) => (
-                      <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                          <span className="truncate">{entry.name}</span>
-                        </div>
-                        <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
-                          <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
-                          <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
-                        </span>
-                      </div>
-                    )) : <div className="text-center text-[11px] text-slate-500">No income data</div>}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-                  <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Expense</div>
-                  <div className="flex items-center justify-center">
-                    <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.expense.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
-                      <div className="absolute inset-[18px] rounded-full bg-white" />
-                      <div className="absolute inset-0 flex items-center justify-center text-center px-3">
-                        <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthExpense, summaryCurrency)}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    {categoryBreakdowns.expense.length ? categoryBreakdowns.expense.map((entry) => (
-                      <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                          <span className="truncate">{entry.name}</span>
-                        </div>
-                        <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
-                          <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
-                          <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
-                        </span>
-                      </div>
-                    )) : <div className="text-center text-[11px] text-slate-500">No expense data</div>}
-                  </div>
-                </div>
-              </aside>
             </>
           ) : (
             <>
@@ -554,6 +501,60 @@ export default function TransactionsTable({
             </>
           )}
         </div>
+
+        <aside className="mt-4 space-y-4 xl:mt-0">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Income</div>
+            <div className="flex items-center justify-center">
+              <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.income.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
+                <div className="absolute inset-[18px] rounded-full bg-white" />
+                <div className="absolute inset-0 flex items-center justify-center text-center px-3">
+                  <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthIncome, summaryCurrency)}</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 space-y-1.5">
+              {categoryBreakdowns.income.length ? categoryBreakdowns.income.map((entry) => (
+                <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                    <span className="truncate">{entry.name}</span>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
+                    <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
+                    <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
+                  </span>
+                </div>
+              )) : <div className="text-center text-[11px] text-slate-500">No income data</div>}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Expense</div>
+            <div className="flex items-center justify-center">
+              <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.expense.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
+                <div className="absolute inset-[18px] rounded-full bg-white" />
+                <div className="absolute inset-0 flex items-center justify-center text-center px-3">
+                  <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthExpense, summaryCurrency)}</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 space-y-1.5">
+              {categoryBreakdowns.expense.length ? categoryBreakdowns.expense.map((entry) => (
+                <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                    <span className="truncate">{entry.name}</span>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
+                    <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
+                    <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
+                  </span>
+                </div>
+              )) : <div className="text-center text-[11px] text-slate-500">No expense data</div>}
+            </div>
+          </div>
+        </aside>
       </section>
 
       {editingTransaction ? <TransactionEditDialog transaction={editingTransaction} accounts={accounts} categories={categories} goals={goals} onClose={() => setEditingTransaction(null)} /> : null}
