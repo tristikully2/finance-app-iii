@@ -105,6 +105,8 @@ export default async function AccountsPage() {
 
     return (
       <div className="space-y-7">
+        <PageHeader breadcrumbs={[{ label: "Overview", href: "/" }, { label: "Accounts" }]} title="Accounts" description="Manage your accounts and balances." />
+
         <section className="grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-2 xl:grid-cols-4" aria-label="Accounts summary">
           <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 sm:border-r xl:border-b-0">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
@@ -146,8 +148,6 @@ export default async function AccountsPage() {
             </div>
           </div>
         </section>
-
-        <PageHeader breadcrumbs={[{ label: "Overview", href: "/" }, { label: "Accounts" }]} title="Accounts" description="Manage your accounts and balances." />
 
         <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {accounts.map((account) => {
