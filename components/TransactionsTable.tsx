@@ -6,7 +6,7 @@ import Link from "next/link";
 import TransactionEditDialog from "@/components/TransactionEditDialog";
 import IconDisplay from "@/components/IconDisplay";
 import { updateTransaction } from "@/app/transactions/actions";
-import { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 
 type AccountOption = { id: number; name: string; icon: string | null };
 type CategoryOption = { id: number; name: string; type: string; icon?: string | null };
@@ -183,8 +183,10 @@ export default function TransactionsTable({
   }, []);
   const [typeFilter, setTypeFilter] = useState<"All" | "Income" | "Expense" | "Transfer">("All");
   const [editingTransaction, setEditingTransaction] = useState<TransactionItem | null>(null);
-
-  const setViewModeAndPersist = (next: ViewMode) => {
+n  // Drag-and-drop state (drag-handle based)
+  const [draggingId, setDraggingId] = useState<number | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ day: string; index: number } | null>(null);
+n  const setViewModeAndPersist = (next: ViewMode) => {
     setViewMode(next);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("finance:transactions-view", next);
@@ -296,6 +298,53 @@ export default function TransactionsTable({
     return updateTransaction(formData);
   };
 
+  // Minimal drag handlers — use drag-handle only to start drag
+  const handleDragStart = (e: any, tx: TransactionItem) => {
+    try {
+      e.dataTransfer?.setData("text/plain", String(tx.id));
+      e.dataTransfer!.effectAllowed = "move";
+    } catch (err) {
+      // ignore
+    }
+    setDraggingId(tx.id);
+    setDropTarget(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggingId(null);
+    setDropTarget(null);
+  };
+
+  const handleDragOverRow = (e: any, dayKey: string, idx: number) => {
+    e.preventDefault();
+    // show insertion at this row index
+    setDropTarget({ day: dayKey, index: idx });
+  };
+
+  const handleDropOnDay = async (e: any, dayKey: string) => {
+    e.preventDefault();
+    if (!draggingId) {
+      setDropTarget(null);
+      return;
+    }
+    const tx = filteredTransactions.find((t) => t.id === draggingId);
+    if (!tx) {
+      setDraggingId(null);
+      setDropTarget(null);
+      return;
+    }
+n    // preserve time portion if present, otherwise set noon
+    const timePart = tx.date && tx.date.length > 10 ? tx.date.slice(10) : "T12:00:00";
+    const newDate = `${dayKey}${timePart}`;
+n    try {
+      await makeUpdateForm(tx, { date: newDate });
+    } catch (err) {
+      console.error("Failed to move transaction:", err);
+    }
+n    setDraggingId(null);
+    setDropTarget(null);
+  };
+
   return (
     <>
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -372,9 +421,27 @@ export default function TransactionsTable({
                               <span className={`col-start-4 justify-self-end text-right text-xs font-semibold ${dayBalanceClass}`}>{formatCurrencyLabel(dayBalance, dayTransactions[0]?.currency ?? "SGD")}</span>
                             </button>
 
-                            {isOpen ? dayTransactions.map((transaction) => {
+                            {isOpen ? dayTransactions.map((transaction, idx) => {
                               const isIncome = transaction.type === "Income";
-                              return <div key={transaction.id} onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button, input, select, a")) return; setEditingTransaction(transaction); }} className="transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50">
+                              return (
+                                      {dropTarget && dropTarget.day === day && dropTarget.index === idx ? (
+                                        <div className="my-2 h-0.5 w-full rounded bg-sky-400" />
+                                      ) : null}
+
+                                    <div key={transaction.id} onDragOver={(e) => handleDragOverRow(e, day, idx)} onDrop={(e) => handleDropOnDay(e, day)} className={`transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50 ${draggingId === transaction.id ? "opacity-50" : ""}`}>
+                                      <div onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button, input, select, a")) return; setEditingTransaction(transaction); }} className="min-h-full w-full">
+                                        <div className="flex items-center gap-2">
+                                          {/* Drag handle */}
+                                          <button
+                                            type="button"
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, transaction)}
+                                            onDragEnd={handleDragEnd}
+                                            className="mr-1 inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:text-slate-600"
+                                            aria-label="Drag transaction"
+                                          >
+                                            <svg viewBox="0 0 8 8" className="h-3 w-3" fill="currentColor" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="1" cy="4" r="1"/><circle cx="1" cy="7" r="1"/><circle cx="4" cy="1" r="1"/><circle cx="4" cy="4" r="1"/><circle cx="4" cy="7" r="1"/></svg>
+                                          </button>
                                 <div className="flex min-w-0 items-center gap-2">
                                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${isIncome ? "bg-emerald-50 text-emerald-600" : transaction.type === "Transfer" ? "bg-violet-50 text-violet-600" : "bg-rose-50 text-rose-600"}`}>
                                     <IconDisplay icon={transaction.category.icon || (transaction.type === "Transfer" ? "" : undefined)} className="h-4 w-4 object-contain" />
@@ -456,7 +523,7 @@ export default function TransactionsTable({
                       </div>
 
                       <div className="space-y-1.5">
-                        {dayTransactions.slice(0, 3).map((transaction) => {
+                        {dayTransactions.slice(0, 3).map((transaction, idx) => {
                           const isIncome = transaction.type === "Income";
                           const isTransfer = transaction.type === "Transfer";
                           const tone = isIncome ? "bg-emerald-100 text-emerald-800 border-emerald-200" : isTransfer ? "bg-violet-100 text-violet-800 border-violet-200" : "bg-rose-100 text-rose-700 border-rose-200";
@@ -469,6 +536,18 @@ export default function TransactionsTable({
                               className={`w-full rounded-md border px-1.5 py-1 text-left text-[10px] shadow-sm transition hover:opacity-90 ${tone}`}
                             >
                               <div className="flex items-center gap-1.5 overflow-hidden">
+                                {/* drag handle inside calendar item (span to avoid nested button) */}
+                                <span
+                                  draggable
+                                  onDragStart={(e) => handleDragStart(e, transaction)}
+                                  onDragEnd={handleDragEnd}
+                                  onDragOver={(e) => { e.preventDefault(); setDropTarget({ day: key, index: idx }); }}
+                                  onDrop={(e) => handleDropOnDay(e, key)}
+                                  className="mr-1 inline-flex h-4 w-4 items-center justify-center rounded text-slate-400 hover:text-slate-600"
+                                  aria-hidden="true"
+                                >
+                                  <svg viewBox="0 0 8 8" className="h-3 w-3" fill="currentColor" aria-hidden="true"><circle cx="1" cy="1" r="1"/><circle cx="1" cy="4" r="1"/><circle cx="1" cy="7" r="1"/><circle cx="4" cy="1" r="1"/><circle cx="4" cy="4" r="1"/><circle cx="4" cy="7" r="1"/></svg>
+                                </span>
                                 <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-white/70">
                                   {isTransfer ? <TransferArrowIcon /> : <IconDisplay icon={transaction.category.icon} className="h-3 w-3 object-contain" />}
                                 </span>
