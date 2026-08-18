@@ -183,8 +183,7 @@ export default function TransactionsTable({
   }, []);
   const [typeFilter, setTypeFilter] = useState<"All" | "Income" | "Expense" | "Transfer">("All");
   const [editingTransaction, setEditingTransaction] = useState<TransactionItem | null>(null);
-n  const [draggingId, setDraggingId] = useState<number | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ day: string; index: number; position: "before" | "after" } | null>(null);
+  const [draggingId, setDraggingId] = useState<number | null>(null);  const [dropTarget, setDropTarget] = useState<{ day: string; index: number; position: "before" | "after" } | null>(null);
 
   const setViewModeAndPersist = (next: ViewMode) => {
     setViewMode(next);
