@@ -87,8 +87,66 @@ export default async function AccountsPage() {
       return acc;
     }, {});
 
+    const formatSummaryCurrency = (value: number) =>
+      new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: accounts[0]?.currency || "SGD",
+      }).format(value);
+    const accountSummaries = accounts.map((account) => {
+      const breakdown = balances[account.id] ?? { actual: 0, reserved: 0 };
+      return { account, available: breakdown.actual - breakdown.reserved };
+    });
+    const totalBalance = accountSummaries.reduce((sum, item) => sum + item.available, 0);
+    const liabilityAccounts = accountSummaries.filter(({ account }) => /liabilit|credit|debt/i.test(account.type));
+    const totalLiabilities = liabilityAccounts.reduce((sum, item) => sum + Math.abs(item.available), 0);
+    const totalAssets = accountSummaries
+      .filter(({ account }) => !liabilityAccounts.some((item) => item.account.id === account.id))
+      .reduce((sum, item) => sum + item.available, 0);
+
     return (
       <div className="space-y-7">
+        <section className="grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-2 xl:grid-cols-4" aria-label="Accounts summary">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 sm:border-r xl:border-b-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.6" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" /><path d="M4 9h16M8 14h3" /></svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] text-slate-500">Total balance</p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(totalBalance)}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 xl:border-r xl:border-b-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.7" aria-hidden="true"><path d="M12 18V6M7.5 10 12 5.5l4.5 4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] text-slate-500">Total assets</p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(totalAssets)}</p>
+              <p className="mt-1 text-[10px] text-emerald-600">↑ Based on active accounts</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 sm:border-b-0 xl:border-r">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.7" aria-hidden="true"><path d="M12 6v12M7.5 14 12 18.5l4.5-4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] text-slate-500">Total liabilities</p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(totalLiabilities)}</p>
+              <p className="mt-1 text-[10px] text-rose-600">↓ Credit and debt accounts</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.5" aria-hidden="true"><path d="M4 19h16M6 19v-7h12v7M4 12l8-6 8 6M9 12v-3h6v3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <div>
+              <p className="text-[10px] text-slate-500">Accounts</p>
+              <p className="mt-1 text-sm font-bold text-slate-900">{accounts.length}</p>
+              <p className="mt-1 text-[10px] text-slate-500">{accounts.length} active</p>
+            </div>
+          </div>
+        </section>
+
         <PageHeader breadcrumbs={[{ label: "Overview", href: "/" }, { label: "Accounts" }]} title="Accounts" description="Manage your accounts and balances." />
 
         <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
