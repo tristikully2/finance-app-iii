@@ -6,7 +6,7 @@ import Link from "next/link";
 import TransactionEditDialog from "@/components/TransactionEditDialog";
 import IconDisplay from "@/components/IconDisplay";
 import { updateTransaction } from "@/app/transactions/actions";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 
 type AccountOption = { id: number; name: string; icon: string | null };
 type CategoryOption = { id: number; name: string; type: string; icon?: string | null };
@@ -168,11 +168,19 @@ export default function TransactionsTable({
 }: TransactionsTableProps) {
   const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
   const [searchTerm, setSearchTerm] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    if (typeof window === "undefined") return "calendar";
-    const saved = window.localStorage.getItem("finance:transactions-view");
-    return saved === "table" ? "table" : "calendar";
-  });
+  const [viewMode, setViewMode] = useState<ViewMode>("calendar");
+
+  // Read persisted view mode after mount to avoid hydration mismatches.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("finance:transactions-view");
+      if (saved === "table" || saved === "calendar") {
+        setViewMode(saved as ViewMode);
+      }
+    } catch (e) {
+      // ignore localStorage errors (e.g., privacy mode)
+    }
+  }, []);
   const [typeFilter, setTypeFilter] = useState<"All" | "Income" | "Expense" | "Transfer">("All");
   const [editingTransaction, setEditingTransaction] = useState<TransactionItem | null>(null);
 
