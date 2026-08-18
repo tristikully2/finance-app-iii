@@ -425,11 +425,11 @@ export default function TransactionsTable({
                             {isOpen ? dayTransactions.map((transaction, idx) => {
                               const isIncome = transaction.type === "Income";
                               return (
+                                    <div key={transaction.id} onDragOver={(e) => handleDragOverRow(e, day, idx)} onDrop={(e) => handleDropOnDay(e, day)} className={`relative transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50 ${draggingId === transaction.id ? "opacity-50" : ""}`}>
                                       {dropTarget && dropTarget.day === day && dropTarget.index === idx ? (
-                                        <div className="my-2 h-0.5 w-full rounded bg-sky-400" />
+                                        <div className="absolute left-4 right-4 top-0 h-0.5 rounded bg-sky-400" />
                                       ) : null}
 
-                                    <div key={transaction.id} onDragOver={(e) => handleDragOverRow(e, day, idx)} onDrop={(e) => handleDropOnDay(e, day)} className={`transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50 ${draggingId === transaction.id ? "opacity-50" : ""}`}>
                                       <div onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button, input, select, a")) return; setEditingTransaction(transaction); }} className="min-h-full w-full">
                                         <div className="flex items-center gap-2">
                                           {/* Drag handle */}
@@ -491,7 +491,7 @@ export default function TransactionsTable({
                                   )}
                                 </div>
                                 <div className={`text-right font-semibold ${transaction.type === "Transfer" ? "text-slate-600" : isIncome ? "text-emerald-600" : "text-rose-600"}`}><InlineEditableCell value={String(transaction.amount)} type="number" displayValue={formatCurrencyLabel(Math.abs(transaction.amount), transaction.currency)} onSave={(value) => makeUpdateForm(transaction, { amount: Number(value) || 0 })} className="text-right" /> </div>
-                            </div>;
+                            </div>)
                           }) : null}
                         </div>
                       );
