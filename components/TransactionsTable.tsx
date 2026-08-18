@@ -527,7 +527,7 @@ export default function TransactionsTable({
                   const isToday = key === new Date().toISOString().slice(0, 10);
 
                   return (
-                    <div key={key} className={`min-h-[120px] border-r border-b border-slate-200 bg-white p-2 last:border-r-0 ${!inMonth ? "bg-slate-50 text-slate-300" : "text-slate-700"}`}>
+                    <div key={key} onDragOver={(e) => { e.preventDefault(); setDropTarget({ day: key, index: dayTransactions.length - 1, position: 'after' }); }} onDrop={(e) => handleDropOnDay(e, key)} className={`min-h-[120px] border-r border-b border-slate-200 bg-white p-2 last:border-r-0 ${!inMonth ? "bg-slate-50 text-slate-300" : "text-slate-700"}`}>
                       <div className={`mb-2 flex items-center justify-between text-[11px] font-semibold ${!inMonth ? "text-slate-300" : "text-slate-600"}`}>
                         <span className={`flex h-6 w-6 items-center justify-center rounded-full ${isToday ? "bg-slate-900 text-white" : "bg-transparent"}`}>{day}</span>
                       </div>
@@ -542,6 +542,9 @@ export default function TransactionsTable({
                             <button
                               key={transaction.id}
                               type="button"
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, transaction)}
+                              onDragEnd={handleDragEnd}
                               onClick={() => setEditingTransaction(transaction)}
                               className={`w-full rounded-md border px-1.5 py-1 text-left text-[10px] shadow-sm transition hover:opacity-90 ${tone}`}
                             >
