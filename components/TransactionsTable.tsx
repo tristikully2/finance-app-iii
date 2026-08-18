@@ -227,16 +227,13 @@ export default function TransactionsTable({
       setDropTarget(null);
       return;
     }
-n    // Keep the time portion if present, otherwise set to noon.
-    const timePart = tx.date && tx.date.length > 10 ? tx.date.slice(10) : "T12:00:00";
+    // Keep the time portion if present, otherwise set to noon.    const timePart = tx.date && tx.date.length > 10 ? tx.date.slice(10) : "T12:00:00";
     const newDate = `${dayKey}${timePart}`;
-n    try {
-      await makeUpdateForm(tx, { date: newDate });
+    try {      await makeUpdateForm(tx, { date: newDate });
     } catch (err) {
       console.error("Failed to move transaction:", err);
     }
-n    setDraggingId(null);
-    setDropTarget(null);
+    setDraggingId(null);    setDropTarget(null);
   };
 
   const filteredTransactions = useMemo(() => {
