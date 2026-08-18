@@ -10,6 +10,7 @@ import { defaultIconValue } from "@/lib/icon-options";
 export const dynamic = "force-dynamic";
 
 type BalanceRow = {
+  date: Date;
   amount: number;
   type: "Income" | "Expense" | "Transfer";
   accountId: number;
@@ -34,7 +35,7 @@ export default async function AccountsPage() {
 
     const transactionsPromise = prisma.transaction
       .findMany({
-        select: { amount: true, type: true, accountId: true, toAccountId: true, goalId: true },
+        select: { date: true, amount: true, type: true, accountId: true, toAccountId: true, goalId: true },
       })
       .catch(async (error) => {
         if (!isUnknownToAccountIdSelectionError(error)) {
@@ -43,7 +44,7 @@ export default async function AccountsPage() {
 
         // Fallback for stale Prisma runtime clients while schema includes toAccountId.
         return prisma.$queryRaw<BalanceRow[]>(
-          Prisma.sql`SELECT "amount", "type", "accountId", "toAccountId", "goalId" FROM "Transaction"`
+          Prisma.sql`SELECT "date", "amount", "type", "accountId", "toAccountId", "goalId" FROM "Transaction"`
         );
       });
 
@@ -97,11 +98,31 @@ export default async function AccountsPage() {
       return { account, available: breakdown.actual - breakdown.reserved };
     });
     const totalBalance = accountSummaries.reduce((sum, item) => sum + item.available, 0);
-    const liabilityAccounts = accountSummaries.filter(({ account }) => /liabilit|credit|debt/i.test(account.type));
-    const totalLiabilities = liabilityAccounts.reduce((sum, item) => sum + Math.abs(item.available), 0);
-    const totalAssets = accountSummaries
-      .filter(({ account }) => !liabilityAccounts.some((item) => item.account.id === account.id))
-      .reduce((sum, item) => sum + item.available, 0);
+    const now = new Date();
+    const currentMonthKey = now.toISOString().slice(0, 7);
+    const previousMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const previousMonthKey = previousMonthDate.toISOString().slice(0, 7);
+    const getMonthTotal = (type: "Income" | "Expense", monthKey: string) =>
+      transactions
+        .filter((transaction) => transaction.type === type && transaction.date.toISOString().slice(0, 7) === monthKey)
+        .reduce((sum, transaction) => sum + transaction.amount, 0);
+    const income = getMonthTotal("Income", currentMonthKey);
+    const previousIncome = getMonthTotal("Income", previousMonthKey);
+    const expense = getMonthTotal("Expense", currentMonthKey);
+    const previousExpense = getMonthTotal("Expense", previousMonthKey);
+    const getComparison = (current: number, previous: number) => {
+      if (previous === 0) {
+        return { text: current === 0 ? "No change vs last month" : "New this month", className: "text-slate-500" };
+      }
+
+      const change = ((current - previous) / previous) * 100;
+      return {
+        text: `${change >= 0 ? "↑" : "↓"} ${Math.abs(change).toFixed(1)}% vs last month`,
+        className: change >= 0 ? "text-emerald-600" : "text-rose-600",
+      };
+    };
+    const incomeComparison = getComparison(income, previousIncome);
+    const expenseComparison = getComparison(expense, previousExpense);
 
     return (
       <div className="space-y-7">
@@ -122,9 +143,9 @@ export default async function AccountsPage() {
               <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.7" aria-hidden="true"><path d="M12 18V6M7.5 10 12 5.5l4.5 4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] text-slate-500">Total assets</p>
-              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(totalAssets)}</p>
-              <p className="mt-1 text-[10px] text-emerald-600">↑ Based on active accounts</p>
+              <p className="text-[10px] text-slate-500">Income</p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(income)}</p>
+              <p className={`mt-1 text-[10px] ${incomeComparison.className}`}>{incomeComparison.text}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 sm:border-b-0 xl:border-r">
@@ -132,9 +153,9 @@ export default async function AccountsPage() {
               <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="1.7" aria-hidden="true"><path d="M12 6v12M7.5 14 12 18.5l4.5-4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] text-slate-500">Total liabilities</p>
-              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(totalLiabilities)}</p>
-              <p className="mt-1 text-[10px] text-rose-600">↓ Credit and debt accounts</p>
+              <p className="text-[10px] text-slate-500">Expense</p>
+              <p className="mt-1 truncate text-sm font-bold text-slate-900">{formatSummaryCurrency(expense)}</p>
+              <p className={`mt-1 text-[10px] ${expenseComparison.className}`}>{expenseComparison.text}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 px-5 py-4">
