@@ -6,13 +6,14 @@ import { createGoal } from "@/app/goals/actions";
 import { createTransaction } from "@/app/transactions/actions";
 import AmountInput from "@/components/AmountInput";
 import IconPicker from "@/components/IconPicker";
+import IconSelect from "@/components/IconSelect";
 import { useRouter } from "next/navigation";
 import { defaultIconValue, getCategoryTypeDefaultColorValue, getCategoryTypeDefaultIconValue, getDefaultIconValue } from "@/lib/icon-options";
 import { useEffect, useMemo, useState, useTransition } from "react";
 
-type AccountOption = { id: number; name: string };
-type CategoryOption = { id: number; name: string; type: string };
-type GoalOption = { id: number; name: string };
+type AccountOption = { id: number; name: string; icon?: string | null };
+type CategoryOption = { id: number; name: string; type: string; icon?: string | null };
+type GoalOption = { id: number; name: string; icon?: string | null };
 
 function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -305,62 +306,29 @@ export function QuickAddTransactionForm({
             <input value="Transfer (auto)" disabled className="w-full rounded border border-slate-200 bg-slate-50 p-2 text-slate-500" />
           </FieldRow>
           <FieldRow label="From">
-            <select
+            <IconSelect
               name="fromAccountId"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
               value={fromAccountId}
-              onChange={(event) => setFromAccountId(event.target.value)}
+              onChange={(v) => setFromAccountId(v)}
+              options={[{ value: "", label: "Select source account" }].concat((accounts ?? []).map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon })))}
               required
-            >
-              <option value="">Select source account</option>
-              {accounts?.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
+            />
           </FieldRow>
           <FieldRow label="Destination">
             <div className="grid grid-cols-2 gap-2">
-              <select
+              <IconSelect
                 name="toAccountId"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                 value={selectedToAccountId}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  setSelectedToAccountId(nextValue);
-                  if (nextValue) {
-                    setSelectedGoalId("");
-                  }
-                }}
-              >
-                <option value="">To account</option>
-                {destinationAccounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => { setSelectedToAccountId(v); if (v) setSelectedGoalId(""); }}
+                options={[{ value: "", label: "To account" }].concat((destinationAccounts ?? []).map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon })))}
+              />
 
-              <select
+              <IconSelect
                 name="goalId"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                 value={selectedGoalId}
-                onChange={(event) => {
-                  const nextValue = event.target.value;
-                  setSelectedGoalId(nextValue);
-                  if (nextValue) {
-                    setSelectedToAccountId("");
-                  }
-                }}
-              >
-                <option value="">Goal allocation</option>
-                {goals?.map((goal) => (
-                  <option key={goal.id} value={goal.id}>
-                    {goal.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => { setSelectedGoalId(v); if (v) setSelectedToAccountId(""); }}
+                options={[{ value: "", label: "Goal allocation" }].concat((goals ?? []).map((goal) => ({ value: String(goal.id), label: goal.name, icon: (goal as any).icon })))}
+              />
             </div>
           </FieldRow>
           <FieldRow label="Name">
@@ -376,31 +344,19 @@ export function QuickAddTransactionForm({
       ) : (
         <>
           <FieldRow label="Category">
-            <select
+            <IconSelect
               name="monthCategoryId"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-              key={selectedType}
               defaultValue={filteredCategories[0] ? String(filteredCategories[0].id) : ""}
-              disabled={filteredCategories.length === 0}
-              required
-            >
-              <option value="">{filteredCategories.length === 0 ? `No ${selectedType.toLowerCase()} categories` : "Select category"}</option>
-              {filteredCategories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+              options={filteredCategories.length === 0 ? [{ value: "", label: `No ${selectedType.toLowerCase()} categories` }] : filteredCategories.map((category) => ({ value: String(category.id), label: category.name, icon: (category as any).icon }))}
+              required={filteredCategories.length > 0}
+            />
           </FieldRow>
           <FieldRow label="Account">
-            <select name="accountId" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" required>
-              <option value="">Select account</option>
-              {accounts?.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
+            <IconSelect
+              name="accountId"
+              options={[{ value: "", label: "Select account" }].concat((accounts ?? []).map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon })))}
+              required
+            />
           </FieldRow>
           <FieldRow label="Name">
             <input name="name" placeholder="Optional note" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" />

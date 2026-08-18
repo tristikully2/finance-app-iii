@@ -4,6 +4,7 @@ import { deleteTransaction, updateTransaction } from "@/app/transactions/actions
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import AmountInput from "@/components/AmountInput";
+import IconSelect from "@/components/IconSelect";
 
 type TransactionType = "Expense" | "Income" | "Transfer";
 
@@ -22,9 +23,9 @@ type TransactionEditDialogProps = {
     description?: string;
     tags?: string[];
   };
-  accounts: Array<{ id: number; name: string }>;
-  categories: Array<{ id: number; name: string; type: string }>;
-  goals: Array<{ id: number; name: string }>;
+  accounts: Array<{ id: number; name: string; icon?: string | null }>;
+  categories: Array<{ id: number; name: string; type: string; icon?: string | null }>;
+  goals: Array<{ id: number; name: string; icon?: string | null }>;
   onClose: () => void;
 };
 
@@ -103,34 +104,48 @@ export default function TransactionEditDialog({ transaction, accounts, categorie
             <>
               <label className="transaction-dialog-field">Category<input value="Transfer (auto)" disabled /></label>
               <label className="transaction-dialog-field">From
-                <select name="accountId" value={selectedAccountId} onChange={(event) => setSelectedAccountId(event.target.value)} required>
-                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                </select>
+                <IconSelect
+                  name="accountId"
+                  value={selectedAccountId}
+                  onChange={(v) => setSelectedAccountId(v)}
+                  options={accounts.map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon }))}
+                  required
+                />
               </label>
               <label className="transaction-dialog-field">Destination
                 <div className="grid grid-cols-2 gap-2">
-                  <select name="toAccountId" value={selectedToAccountId} onChange={(event) => { setSelectedToAccountId(event.target.value); if (event.target.value) setSelectedGoalId(""); }}>
-                    <option value="">To account</option>
-                    {destinationAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                  </select>
-                  <select name="goalId" value={selectedGoalId} onChange={(event) => { setSelectedGoalId(event.target.value); if (event.target.value) setSelectedToAccountId(""); }}>
-                    <option value="">Goal allocation</option>
-                    {goals.map((goal) => <option key={goal.id} value={goal.id}>{goal.name}</option>)}
-                  </select>
+                  <IconSelect
+                    name="toAccountId"
+                    value={selectedToAccountId}
+                    onChange={(v) => { setSelectedToAccountId(v); if (v) setSelectedGoalId(""); }}
+                    options={[{ value: "", label: "To account" }].concat(destinationAccounts.map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon })))}
+                  />
+                  <IconSelect
+                    name="goalId"
+                    value={selectedGoalId}
+                    onChange={(v) => { setSelectedGoalId(v); if (v) setSelectedToAccountId(""); }}
+                    options={[{ value: "", label: "Goal allocation" }].concat(goals.map((goal) => ({ value: String(goal.id), label: goal.name, icon: (goal as any).icon })))}
+                  />
                 </div>
               </label>
             </>
           ) : (
             <>
               <label className="transaction-dialog-field">Category
-                <select name="monthCategoryId" key={selectedType} defaultValue={filteredCategories.some((category) => category.id === transaction.monthCategoryId) ? transaction.monthCategoryId : filteredCategories[0]?.id ?? ""} disabled={filteredCategories.length === 0} required>
-                  {filteredCategories.length === 0 ? <option value="">No {selectedType.toLowerCase()} categories</option> : filteredCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-                </select>
+                <IconSelect
+                  name="monthCategoryId"
+                  defaultValue={filteredCategories.some((category) => category.id === transaction.monthCategoryId) ? String(transaction.monthCategoryId) : (filteredCategories[0]?.id ? String(filteredCategories[0].id) : "")}
+                  options={filteredCategories.length === 0 ? [{ value: "", label: `No ${selectedType.toLowerCase()} categories` }] : filteredCategories.map((category) => ({ value: String(category.id), label: category.name, icon: (category as any).icon }))}
+                  required={filteredCategories.length > 0}
+                />
               </label>
               <label className="transaction-dialog-field">Account
-                <select name="accountId" defaultValue={transaction.accountId} required>
-                  {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                </select>
+                <IconSelect
+                  name="accountId"
+                  defaultValue={String(transaction.accountId)}
+                  options={accounts.map((account) => ({ value: String(account.id), label: account.name, icon: (account as any).icon }))}
+                  required
+                />
               </label>
             </>
           )}
