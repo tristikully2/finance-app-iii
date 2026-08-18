@@ -349,79 +349,80 @@ export default function TransactionsTable({
           </div>
         </div>
 
-        <div className={`p-4 ${viewMode === "table" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-4" : ""}`}>
-          {viewMode === "table" ? (
-            <>
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="overflow-x-auto">
-                  <div className="min-w-[640px]">
-                    {orderedDays.length === 0 ? <div className="p-12 text-center text-sm text-slate-500">No transactions found for {monthLabel}.</div> : orderedDays.map((day) => {
-                      const dayTransactions = groupedTransactions[day];
-                      const dayDelta = dayTransactions.reduce((sum, item) => sum + transactionDelta(item), 0);
-                      const isTransferDay = dayTransactions.every((item) => item.type === "Transfer");
-                      const dayBalance = isTransferDay ? dayTransactions.reduce((sum, item) => sum + item.amount, 0) : Math.abs(dayDelta);
-                      const dayBalanceClass = isTransferDay ? "text-slate-600" : dayDelta > 0 ? "text-emerald-600" : dayDelta < 0 ? "text-rose-600" : "text-slate-600";
-                      const isOpen = expandedDays[day] ?? true;
+        <div className="p-4 xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-4">
+          <div className="min-w-0">
+            {viewMode === "table" ? (
+              <>
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="overflow-x-auto">
+                    <div className="min-w-[640px]">
+                      {orderedDays.length === 0 ? <div className="p-12 text-center text-sm text-slate-500">No transactions found for {monthLabel}.</div> : orderedDays.map((day) => {
+                        const dayTransactions = groupedTransactions[day];
+                        const dayDelta = dayTransactions.reduce((sum, item) => sum + transactionDelta(item), 0);
+                        const isTransferDay = dayTransactions.every((item) => item.type === "Transfer");
+                        const dayBalance = isTransferDay ? dayTransactions.reduce((sum, item) => sum + item.amount, 0) : Math.abs(dayDelta);
+                        const dayBalanceClass = isTransferDay ? "text-slate-600" : dayDelta > 0 ? "text-emerald-600" : dayDelta < 0 ? "text-rose-600" : "text-slate-600";
+                        const isOpen = expandedDays[day] ?? true;
 
-                      return (
-                        <div key={day} className="relative border-b border-slate-100 last:border-b-0">
-                          <button type="button" onClick={() => setExpandedDays((current) => ({ ...current, [day]: !isOpen }))} className="transaction-day-grid w-full items-center bg-slate-50 px-4 py-2.5 text-left hover:bg-slate-100">
-                            <span className="flex items-center gap-2 text-xs font-semibold text-slate-800"><span className={`text-[10px] transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span><CalendarIcon />{formatDay(`${day}T12:00:00`)}</span>
-                            <span />
-                            <span className={`col-start-4 justify-self-end text-right text-xs font-semibold ${dayBalanceClass}`}>{formatCurrencyLabel(dayBalance, dayTransactions[0]?.currency ?? "SGD")}</span>
-                          </button>
+                        return (
+                          <div key={day} className="relative border-b border-slate-100 last:border-b-0">
+                            <button type="button" onClick={() => setExpandedDays((current) => ({ ...current, [day]: !isOpen }))} className="transaction-day-grid w-full items-center bg-slate-50 px-4 py-2.5 text-left hover:bg-slate-100">
+                              <span className="flex items-center gap-2 text-xs font-semibold text-slate-800"><span className={`text-[10px] transition-transform ${isOpen ? "rotate-90" : ""}`}>›</span><CalendarIcon />{formatDay(`${day}T12:00:00`)}</span>
+                              <span />
+                              <span className={`col-start-4 justify-self-end text-right text-xs font-semibold ${dayBalanceClass}`}>{formatCurrencyLabel(dayBalance, dayTransactions[0]?.currency ?? "SGD")}</span>
+                            </button>
 
-                          {isOpen ? dayTransactions.map((transaction) => {
-                            const isIncome = transaction.type === "Income";
-                            return <div key={transaction.id} onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button, input, select, a")) return; setEditingTransaction(transaction); }} className="transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${isIncome ? "bg-emerald-50 text-emerald-600" : transaction.type === "Transfer" ? "bg-violet-50 text-violet-600" : "bg-rose-50 text-rose-600"}`}>
-                                  <IconDisplay icon={transaction.category.icon || (transaction.type === "Transfer" ? "" : undefined)} className="h-4 w-4 object-contain" />
-                                </span>
-                                <InlineEditableCell
-                                  value={String(transaction.monthCategoryId)}
-                                  type="select"
-                                  options={categories
-                                    .filter((item) => item.type === transaction.type)
-                                    .map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))}
-                                  onSave={(value) => makeUpdateForm(transaction, { monthCategoryId: Number(value) || transaction.monthCategoryId })}
-                                  className="min-w-0 truncate font-medium text-slate-700"
-                                  showOptionIcons
-                                />
-                              </div>
-                              <div className="min-w-0">
-                                <InlineEditableCell value={transaction.name} onSave={(value) => makeUpdateForm(transaction, { name: value })} className="block truncate font-semibold text-slate-900" />
-                                {transaction.description ? <div className="mt-0.5 truncate text-[12px] text-slate-500">{transaction.description}</div> : null}
-                                {transaction.tags && transaction.tags.length ? (
-                                  <div className="mt-1 flex flex-wrap gap-1">
-                                    {transaction.tags.map((tag) => (
-                                      <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{tag}</span>
-                                    ))}
-                                  </div>
-                                ) : null}
+                            {isOpen ? dayTransactions.map((transaction) => {
+                              const isIncome = transaction.type === "Income";
+                              return <div key={transaction.id} onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button, input, select, a")) return; setEditingTransaction(transaction); }} className="transaction-row-grid cursor-pointer items-center bg-white px-4 py-3 text-xs hover:bg-slate-50">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${isIncome ? "bg-emerald-50 text-emerald-600" : transaction.type === "Transfer" ? "bg-violet-50 text-violet-600" : "bg-rose-50 text-rose-600"}`}>
+                                    <IconDisplay icon={transaction.category.icon || (transaction.type === "Transfer" ? "" : undefined)} className="h-4 w-4 object-contain" />
+                                  </span>
+                                  <InlineEditableCell
+                                    value={String(transaction.monthCategoryId)}
+                                    type="select"
+                                    options={categories
+                                      .filter((item) => item.type === transaction.type)
+                                      .map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))}
+                                    onSave={(value) => makeUpdateForm(transaction, { monthCategoryId: Number(value) || transaction.monthCategoryId })}
+                                    className="min-w-0 truncate font-medium text-slate-700"
+                                    showOptionIcons
+                                  />
+                                </div>
+                                <div className="min-w-0">
+                                  <InlineEditableCell value={transaction.name} onSave={(value) => makeUpdateForm(transaction, { name: value })} className="block truncate font-semibold text-slate-900" />
+                                  {transaction.description ? <div className="mt-0.5 truncate text-[12px] text-slate-500">{transaction.description}</div> : null}
+                                  {transaction.tags && transaction.tags.length ? (
+                                    <div className="mt-1 flex flex-wrap gap-1">
+                                      {transaction.tags.map((tag) => (
+                                        <span key={tag} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{tag}</span>
+                                      ))}
+                                    </div>
+                                  ) : null}
 
-                                {transaction.type === "Transfer" ? (
-                                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                                    <InlineEditableCell noFullWidth value={String(transaction.accountId)} type="select" options={accounts.map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))} onSave={(value) => makeUpdateForm(transaction, { accountId: Number(value) || transaction.accountId })} className="min-w-0 truncate text-[11px] text-slate-500" showOptionIcons />
-                                    <span className="mx-1"><TransferArrowIcon /></span>
-                                    <InlineEditableCell
-                                      noFullWidth
-                                      value={destinationValue(transaction)}
-                                      type="select"
-                                      options={[
-                                        ...accounts.filter((item) => item.id !== transaction.accountId).map((item) => ({ label: item.name, value: `account:${item.id}`, icon: item.icon })),
-                                        ...goals.map((item) => ({ label: item.name, value: `goal:${item.id}`, icon: item.icon }))
-                                      ]}
-                                      onSave={(value) => makeUpdateForm(transaction, destinationOverrides(value))}
-                                      className="min-w-0 truncate text-[11px] text-slate-500"
-                                      showOptionIcons
-                                    />
-                                  </div>
-                                ) : (
-                                  <InlineEditableCell value={String(transaction.accountId)} type="select" options={accounts.map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))} onSave={(value) => makeUpdateForm(transaction, { accountId: Number(value) || transaction.accountId })} className="mt-0.5 block text-[11px] text-slate-500" showOptionIcons />
-                                )}
-                              </div>
-                              <div className={`text-right font-semibold ${transaction.type === "Transfer" ? "text-slate-600" : isIncome ? "text-emerald-600" : "text-rose-600"}`}><InlineEditableCell value={String(transaction.amount)} type="number" displayValue={formatCurrencyLabel(Math.abs(transaction.amount), transaction.currency)} onSave={(value) => makeUpdateForm(transaction, { amount: Number(value) || 0 })} className="text-right" /> </div>
+                                  {transaction.type === "Transfer" ? (
+                                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
+                                      <InlineEditableCell noFullWidth value={String(transaction.accountId)} type="select" options={accounts.map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))} onSave={(value) => makeUpdateForm(transaction, { accountId: Number(value) || transaction.accountId })} className="min-w-0 truncate text-[11px] text-slate-500" showOptionIcons />
+                                      <span className="mx-1"><TransferArrowIcon /></span>
+                                      <InlineEditableCell
+                                        noFullWidth
+                                        value={destinationValue(transaction)}
+                                        type="select"
+                                        options={[
+                                          ...accounts.filter((item) => item.id !== transaction.accountId).map((item) => ({ label: item.name, value: `account:${item.id}`, icon: item.icon })),
+                                          ...goals.map((item) => ({ label: item.name, value: `goal:${item.id}`, icon: item.icon }))
+                                        ]}
+                                        onSave={(value) => makeUpdateForm(transaction, destinationOverrides(value))}
+                                        className="min-w-0 truncate text-[11px] text-slate-500"
+                                        showOptionIcons
+                                      />
+                                    </div>
+                                  ) : (
+                                    <InlineEditableCell value={String(transaction.accountId)} type="select" options={accounts.map((item) => ({ label: item.name, value: String(item.id), icon: item.icon }))} onSave={(value) => makeUpdateForm(transaction, { accountId: Number(value) || transaction.accountId })} className="mt-0.5 block text-[11px] text-slate-500" showOptionIcons />
+                                  )}
+                                </div>
+                                <div className={`text-right font-semibold ${transaction.type === "Transfer" ? "text-slate-600" : isIncome ? "text-emerald-600" : "text-rose-600"}`}><InlineEditableCell value={String(transaction.amount)} type="number" displayValue={formatCurrencyLabel(Math.abs(transaction.amount), transaction.currency)} onSave={(value) => makeUpdateForm(transaction, { amount: Number(value) || 0 })} className="text-right" /> </div>
                             </div>;
                           }) : null}
                         </div>
@@ -555,6 +556,7 @@ export default function TransactionsTable({
             </div>
           </div>
         </aside>
+        </div>
       </section>
 
       {editingTransaction ? <TransactionEditDialog transaction={editingTransaction} accounts={accounts} categories={categories} goals={goals} onClose={() => setEditingTransaction(null)} /> : null}
