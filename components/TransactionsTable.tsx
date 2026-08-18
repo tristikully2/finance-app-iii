@@ -183,10 +183,11 @@ export default function TransactionsTable({
   }, []);
   const [typeFilter, setTypeFilter] = useState<"All" | "Income" | "Expense" | "Transfer">("All");
   const [editingTransaction, setEditingTransaction] = useState<TransactionItem | null>(null);
-n  // Drag-and-drop state (drag-handle based)
+  // Drag-and-drop state (drag-handle based)
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<{ day: string; index: number } | null>(null);
-n  const setViewModeAndPersist = (next: ViewMode) => {
+
+  const setViewModeAndPersist = (next: ViewMode) => {
     setViewMode(next);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("finance:transactions-view", next);
