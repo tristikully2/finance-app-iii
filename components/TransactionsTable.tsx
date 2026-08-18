@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import InlineEditableCell from "@/components/InlineEditableCell";
 import QuickAddShell from "@/app/components/QuickAddShell";
@@ -68,34 +68,48 @@ function formatCurrencyLabel(value: number, currency: string) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD" }).format(value);
 }
 
-const DONUT_COLORS = [
-  "#10b981",
-  "#34d399",
-  "#60a5fa",
-  "#f59e0b",
-  "#a78bfa",
-  "#f87171",
-  "#fbbf24",
-  "#14b8a6",
-  "#818cf8",
-  "#fb7185",
-];
+const DONUT_PALETTES = {
+  Income: [
+    { strokeClass: "stroke-emerald-600", dotClass: "bg-emerald-600" },
+    { strokeClass: "stroke-emerald-500", dotClass: "bg-emerald-500" },
+    { strokeClass: "stroke-emerald-400", dotClass: "bg-emerald-400" },
+    { strokeClass: "stroke-teal-500", dotClass: "bg-teal-500" },
+  ],
+  Expense: [
+    { strokeClass: "stroke-rose-500", dotClass: "bg-rose-500" },
+    { strokeClass: "stroke-red-500", dotClass: "bg-red-500" },
+    { strokeClass: "stroke-orange-500", dotClass: "bg-orange-500" },
+    { strokeClass: "stroke-orange-400", dotClass: "bg-orange-400" },
+  ],
+};
 
-function buildDonutGradient(entries: Array<{ value: number; color: string }>) {
+type DonutEntry = {
+  name: string;
+  value: number;
+  percentage: number;
+  strokeClass: string;
+  dotClass: string;
+};
+
+function SummaryDonut({ entries, label }: { entries: DonutEntry[]; label: string }) {
   const total = entries.reduce((sum, entry) => sum + entry.value, 0);
-  if (total === 0) {
-    return "conic-gradient(#e2e8f0 0 100%)";
-  }
-
-  let offset = 0;
-  const segments = entries.map((entry) => {
-    const start = offset;
-    const end = offset + (entry.value / total) * 100;
-    offset = end;
-    return `${entry.color} ${start}% ${end}%`;
-  });
-
-  return `conic-gradient(${segments.join(", ")})`;
+  return (
+    <div className="relative h-32 w-32">
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-label={`${label} category breakdown`} role="img">
+        <circle cx="50" cy="50" r="39" fill="none" strokeWidth="15" className="stroke-slate-100" />
+        {entries.map((entry, index) => {
+          const segment = total === 0 ? 0 : (entry.value / total) * 100;
+          const segmentLength = entries.length > 1 ? Math.max(segment - 0.8, 0) : segment;
+          const offset = entries.slice(0, index).reduce((sum, previousEntry) => sum + (total === 0 ? 0 : (previousEntry.value / total) * 100), 0);
+          return <circle key={entry.name} cx="50" cy="50" r="39" fill="none" pathLength="100" strokeWidth="15" strokeLinecap="butt" strokeDasharray={`${segmentLength} ${100 - segmentLength}`} strokeDashoffset={-offset} className={entry.strokeClass} />;
+        })}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-sm font-bold leading-none text-slate-800">{total > 0 ? "100%" : "0%"}</span>
+        <span className="mt-1 text-[10px] text-slate-500">{label}</span>
+      </div>
+    </div>
+  );
 }
 
 function transactionDelta(transaction: TransactionItem) {
@@ -226,14 +240,15 @@ export default function TransactionsTable({
     const buildBreakdown = (type: "Income" | "Expense") => {
       const typeTransactions = filteredTransactions.filter((item) => item.type === type);
       const total = typeTransactions.reduce((sum, item) => sum + item.amount, 0);
-      const grouped = new Map<string, { name: string; value: number; color: string }>();
+      const grouped = new Map<string, Omit<DonutEntry, "percentage">>();
 
       typeTransactions.forEach((transaction, index) => {
         const key = String(transaction.category.id ?? `${transaction.category.name}-${index}`);
+        const palette = DONUT_PALETTES[type];
         const current = grouped.get(key) ?? {
           name: transaction.category.name,
           value: 0,
-          color: DONUT_COLORS[index % DONUT_COLORS.length],
+          ...palette[index % palette.length],
         };
 
         current.value += transaction.amount;
@@ -244,7 +259,7 @@ export default function TransactionsTable({
         .sort((a, b) => b.value - a.value)
         .map((entry, index) => ({
           ...entry,
-          color: DONUT_COLORS[index % DONUT_COLORS.length],
+          ...DONUT_PALETTES[type][index % DONUT_PALETTES[type].length],
           percentage: total === 0 ? 0 : (entry.value / total) * 100,
         }));
     };
@@ -504,52 +519,54 @@ export default function TransactionsTable({
         </div>
 
         <aside className="mt-4 space-y-4 xl:mt-0">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Income</div>
-            <div className="flex items-center justify-center">
-              <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.income.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
-                <div className="absolute inset-[18px] rounded-full bg-white" />
-                <div className="absolute inset-0 flex items-center justify-center text-center px-3">
-                  <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthIncome, summaryCurrency)}</span>
-                </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-700">Income this month</div>
+                <div className="mt-1 text-sm font-bold text-emerald-600">{formatCurrencyNumber(monthIncome, summaryCurrency)}</div>
               </div>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-slate-300 text-[9px] font-semibold text-slate-400" aria-label="Income breakdown information">i</span>
             </div>
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-3 flex justify-center">
+              <SummaryDonut entries={categoryBreakdowns.income} label="Income" />
+            </div>
+            <div className="mt-4 space-y-2">
               {categoryBreakdowns.income.length ? categoryBreakdowns.income.map((entry) => (
                 <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${entry.dotClass}`} />
                     <span className="truncate">{entry.name}</span>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
-                    <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
-                    <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
+                  <span className="flex shrink-0 items-center gap-3 font-medium text-slate-700">
+                    <span>{formatCurrencyNumber(entry.value, summaryCurrency)}</span>
+                    <span className="w-8 text-right text-[10px] text-slate-500">{Math.round(entry.percentage)}%</span>
                   </span>
                 </div>
               )) : <div className="text-center text-[11px] text-slate-500">No income data</div>}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="mb-3 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Expense</div>
-            <div className="flex items-center justify-center">
-              <div className="relative h-28 w-28 rounded-full shadow-inner" style={{ background: buildDonutGradient(categoryBreakdowns.expense.map((entry) => ({ value: entry.value, color: entry.color }))) }}>
-                <div className="absolute inset-[18px] rounded-full bg-white" />
-                <div className="absolute inset-0 flex items-center justify-center text-center px-3">
-                  <span className="relative z-10 text-[10px] font-semibold text-slate-700">{formatCurrencyLabel(monthExpense, summaryCurrency)}</span>
-                </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-700">Expenses this month</div>
+                <div className="mt-1 text-sm font-bold text-rose-600">{formatCurrencyNumber(monthExpense, summaryCurrency)}</div>
               </div>
+              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-slate-300 text-[9px] font-semibold text-slate-400" aria-label="Expense breakdown information">i</span>
             </div>
-            <div className="mt-3 space-y-1.5">
+            <div className="mt-3 flex justify-center">
+              <SummaryDonut entries={categoryBreakdowns.expense} label="Expenses" />
+            </div>
+            <div className="mt-4 space-y-2">
               {categoryBreakdowns.expense.length ? categoryBreakdowns.expense.map((entry) => (
                 <div key={entry.name} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${entry.dotClass}`} />
                     <span className="truncate">{entry.name}</span>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1.5 font-medium text-slate-700">
-                    <span>{formatCurrencyLabel(entry.value, summaryCurrency)}</span>
-                    <span className="text-[10px] text-slate-400">{Math.round(entry.percentage)}%</span>
+                  <span className="flex shrink-0 items-center gap-3 font-medium text-slate-700">
+                    <span>{formatCurrencyNumber(entry.value, summaryCurrency)}</span>
+                    <span className="w-8 text-right text-[10px] text-slate-500">{Math.round(entry.percentage)}%</span>
                   </span>
                 </div>
               )) : <div className="text-center text-[11px] text-slate-500">No expense data</div>}
